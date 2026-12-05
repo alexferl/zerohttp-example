@@ -8,6 +8,7 @@ import (
 
 	"github.com/alexferl/zerohttp/httpx"
 	"github.com/alexferl/zerohttp/middleware/jwtauth"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/stretchr/testify/mock"
 
@@ -71,8 +72,7 @@ func TestCreateOrder_Success(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -102,8 +102,7 @@ func TestCreateOrder_Unauthorized(t *testing.T) {
 	// No auth context
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusUnauthorized)
 }
@@ -133,8 +132,7 @@ func TestCreateOrder_RecordNotFound(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -175,8 +173,7 @@ func TestCreateOrder_InsufficientStock(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
@@ -217,8 +214,7 @@ func TestCreateOrder_ArchivedRecord(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
@@ -275,8 +271,7 @@ func TestCreateOrder_MultipleItems(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CreateOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -325,8 +320,7 @@ func TestListOrders_Success(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.ListOrders(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListOrders).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -367,8 +361,7 @@ func TestListOrders_FilterByStatus(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.ListOrders(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListOrders).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -386,8 +379,7 @@ func TestListOrders_Unauthorized(t *testing.T) {
 	// No auth context
 	w := httptest.NewRecorder()
 
-	err := h.ListOrders(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListOrders).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusUnauthorized)
 }
@@ -416,8 +408,7 @@ func TestGetOrder_Success(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.GetOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -445,8 +436,7 @@ func TestGetOrder_NotFound(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.GetOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -485,8 +475,7 @@ func TestGetOrder_AccessDenied(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user1.ID, user1.Role))
 	w := httptest.NewRecorder()
 
-	err := h.GetOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusForbidden)
 }
@@ -526,8 +515,7 @@ func TestGetOrder_AdminCanAccessAnyOrder(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), admin.ID, admin.Role))
 	w := httptest.NewRecorder()
 
-	err := h.GetOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 }
@@ -572,8 +560,7 @@ func TestCancelOrder_Success(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CancelOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.CancelOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusNoContent)
 }
@@ -603,8 +590,7 @@ func TestCancelOrder_NotPending(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CancelOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.CancelOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
@@ -626,8 +612,7 @@ func TestCancelOrder_NotFound(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user.ID, user.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CancelOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.CancelOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -666,8 +651,7 @@ func TestCancelOrder_AccessDenied(t *testing.T) {
 	req = req.WithContext(withUserContext(req.Context(), user1.ID, user1.Role))
 	w := httptest.NewRecorder()
 
-	err := h.CancelOrder(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.CancelOrder).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusForbidden)
 }

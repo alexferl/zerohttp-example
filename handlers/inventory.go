@@ -92,7 +92,8 @@ func (h *Handler) ListInventory(w http.ResponseWriter, r *http.Request, req *Lis
 
 // RestockRequest represents a restock request
 type RestockRequest struct {
-	Quantity int `json:"quantity" validate:"required,min=1"`
+	RecordID string `path:"record_id" json:"-"`
+	Quantity int    `json:"quantity" validate:"required,min=1"`
 }
 
 // RestockResponse represents the restock operation response
@@ -105,45 +106,36 @@ type RestockResponse struct {
 }
 
 // RestockRecord handles POST /inventory/{record_id}/restock
-func (h *Handler) RestockRecord(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) RestockRecord(_ http.ResponseWriter, r *http.Request, req *RestockRequest) (*RestockResponse, error) {
 	ctx := r.Context()
-	id := r.PathValue("record_id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.RecordID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
 	}
 
-	record, ok, err := h.store.GetRecord(ctx, id)
+	record, ok, err := h.store.GetRecord(ctx, req.RecordID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "record not found")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "record not found")
 	}
 
 	if record.Archived {
-		problem := zh.NewProblemDetail(http.StatusConflict, "cannot restock archived record")
-		return zh.Render.ProblemDetail(w, problem)
-	}
-
-	var req RestockRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
+		return nil, zh.NewProblemDetail(http.StatusConflict, "cannot restock archived record")
 	}
 
 	previousStock := record.Stock
 	record.Stock += req.Quantity
 	record.UpdatedAt = time.Now()
 	if err := h.store.SaveRecord(ctx, record); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, RestockResponse{
+	return &RestockResponse{
 		ID:            record.ID,
 		Title:         record.Title,
 		PreviousStock: previousStock,
 		NewStock:      record.Stock,
 		RestockedAt:   time.Now().Format(time.RFC3339),
-	})
+	}, nil
 }

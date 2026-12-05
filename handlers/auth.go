@@ -21,25 +21,19 @@ type LoginResponse struct {
 }
 
 // Login handles POST /auth/login
-func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) Login(_ http.ResponseWriter, r *http.Request, req *LoginRequest) (*LoginResponse, error) {
 	ctx := r.Context()
-	var req LoginRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
-	}
 
 	user, ok, err := h.store.GetUserByEmail(ctx, req.Email)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok || !user.VerifyPassword(req.Password) {
-		problem := zh.NewProblemDetail(http.StatusUnauthorized, "invalid credentials")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusUnauthorized, "invalid credentials")
 	}
 
 	if !user.Active {
-		problem := zh.NewProblemDetail(http.StatusForbidden, "account deactivated")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusForbidden, "account deactivated")
 	}
 
 	sessionID := generateSessionID()
@@ -53,8 +47,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
 
 	accessToken, err := jwtauth.GenerateAccessToken(r, accessClaims, h.jwtCfg)
 	if err != nil {
-		problem := zh.NewProblemDetail(http.StatusInternalServerError, "failed to generate access token")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusInternalServerError, "failed to generate access token")
 	}
 
 	refreshClaims := map[string]any{
@@ -67,8 +60,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
 
 	refreshToken, err := jwtauth.GenerateRefreshToken(r, refreshClaims, h.jwtCfg)
 	if err != nil {
-		problem := zh.NewProblemDetail(http.StatusInternalServerError, "failed to generate refresh token")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusInternalServerError, "failed to generate refresh token")
 	}
 
 	resp := LoginResponse{
@@ -78,5 +70,5 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
 		ExpiresIn:    int(h.jwtCfg.AccessTokenTTL.Seconds()),
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, resp)
+	return &resp, nil
 }

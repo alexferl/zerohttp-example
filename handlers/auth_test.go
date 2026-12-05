@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/alexferl/zerohttp/middleware/jwtauth"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -55,6 +56,10 @@ func setupHandlerWithUser(t *testing.T) (*Handler, *mocks.MockStore, *models.Use
 	return h, mockStore, user
 }
 
+func serveLogin(h *Handler, w http.ResponseWriter, req *http.Request) {
+	openapi.Handler(openapi.Endpoint{}, h.Login).ServeHTTP(w, req)
+}
+
 func TestLogin_Success(t *testing.T) {
 	h, _, _ := setupHandlerWithUser(t)
 
@@ -66,8 +71,7 @@ func TestLogin_Success(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -95,8 +99,9 @@ func TestLogin_GetUserByEmailError(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusInternalServerError)
 }
 
 func TestLogin_InvalidCredentials_WrongPassword(t *testing.T) {
@@ -114,8 +119,7 @@ func TestLogin_InvalidCredentials_WrongPassword(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusUnauthorized)
 }
@@ -135,8 +139,7 @@ func TestLogin_InvalidCredentials_UserNotFound(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusUnauthorized)
 }
@@ -157,8 +160,7 @@ func TestLogin_InactiveAccount(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusForbidden)
 }
@@ -168,13 +170,13 @@ func TestLogin_InvalidJSON(t *testing.T) {
 
 	req := zhtest.NewRequest(http.MethodPost, "/auth/login").
 		WithHeader("Content-Type", "application/json").
-		WithBody(http.NoBody).
+		WithBytes([]byte("{invalid")).
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	// BindAndValidate returns an error for invalid JSON, which should be handled by the framework
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusBadRequest)
 }
 
 func TestLogin_Validation_MissingEmail(t *testing.T) {
@@ -187,8 +189,9 @@ func TestLogin_Validation_MissingEmail(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestLogin_Validation_InvalidEmail(t *testing.T) {
@@ -202,8 +205,9 @@ func TestLogin_Validation_InvalidEmail(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestLogin_Validation_MissingPassword(t *testing.T) {
@@ -216,8 +220,9 @@ func TestLogin_Validation_MissingPassword(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestLogin_AdminUser_Success(t *testing.T) {
@@ -242,8 +247,7 @@ func TestLogin_AdminUser_Success(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err = h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -263,8 +267,9 @@ func TestLogin_EmptyBody(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertError(t, err)
+	serveLogin(h, w, req)
+
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestLogin_CaseSensitiveEmail(t *testing.T) {
@@ -283,8 +288,7 @@ func TestLogin_CaseSensitiveEmail(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.Login(w, req)
-	zhtest.AssertNoError(t, err)
+	serveLogin(h, w, req)
 
 	// The lowercase validator rejects uppercase emails (401 from failed lookup)
 	// To support case-insensitive lookup, normalize emails before storage/lookup

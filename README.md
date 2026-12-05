@@ -76,8 +76,9 @@ curl -X POST http://localhost:8080/users \
 |----------------|------------------------------------|
 | `/openapi.json` | OpenAPI 3.1 document (JSON)        |
 
-The document is generated from the typed handlers registered for records and
-inventory, so it stays in sync with the request and response types.
+The document is generated from the typed handlers for every route, so it stays
+in sync with the request and response types. Protected operations inherit the
+JWT bearer security scheme from the middleware chain.
 
 ### Health & Observability
 | Endpoint         | Description                    |

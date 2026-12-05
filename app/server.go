@@ -55,16 +55,35 @@ func apiVersionFunc(mediaType string) string {
 	return s
 }
 
+// WelcomeResponse is the API root response.
+type WelcomeResponse struct {
+	Message string `json:"message"`
+	Version string `json:"version"`
+}
+
 func setupRoutes(app *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Config, idempotencyCfg idempotency.Config, cfg *config.Config, redisClient *redis.Client) {
 	// Public routes
-	app.GET("/", zh.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
-		return zh.R.JSON(w, http.StatusOK, map[string]string{
-			"message": "Welcome to the Vinyl Store API!",
-			"version": "v1",
-		})
+	app.GET("/", openapi.Handler(openapi.Endpoint{
+		OperationID: "welcome",
+		Summary:     "API welcome",
+		Tags:        []string{"meta"},
+	}, func(_ http.ResponseWriter, _ *http.Request, _ *openapi.NoBody) (*WelcomeResponse, error) {
+		return &WelcomeResponse{
+			Message: "Welcome to the Vinyl Store API!",
+			Version: "v1",
+		}, nil
 	}))
-	app.POST("/auth/login", zh.HandlerFunc(h.Login))
-	app.POST("/users", zh.HandlerFunc(h.CreateUser))
+	app.POST("/auth/login", openapi.Handler(openapi.Endpoint{
+		OperationID: "login",
+		Summary:     "Log in",
+		Tags:        []string{"auth"},
+	}, h.Login))
+	app.POST("/users", openapi.Handler(openapi.Endpoint{
+		OperationID: "createUser",
+		Summary:     "Create a user",
+		Tags:        []string{"users"},
+		Status:      http.StatusCreated,
+	}, h.CreateUser))
 	app.GET("/records", openapi.Handler(openapi.Endpoint{
 		OperationID: "listRecords",
 		Summary:     "List records",
@@ -96,25 +115,75 @@ func setupRoutes(app *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Config, ide
 		// User routes (owner only)
 		r.Group(func(r2 zh.Router) {
 			r2.Use(handlers.RequireOwner())
-			r2.GET("/users/{id}", zh.HandlerFunc(h.GetUser))
-			r2.PATCH("/users/{id}", zh.HandlerFunc(h.UpdateUser))
-			r2.POST("/users/{id}/deactivate", zh.HandlerFunc(h.DeactivateUser))
+			r2.GET("/users/{id}", openapi.Handler(openapi.Endpoint{
+				OperationID: "getUser",
+				Summary:     "Get a user",
+				Tags:        []string{"users"},
+			}, h.GetUser))
+			r2.PATCH("/users/{id}", openapi.Handler(openapi.Endpoint{
+				OperationID: "updateUser",
+				Summary:     "Update a user",
+				Tags:        []string{"users"},
+			}, h.UpdateUser))
+			r2.POST("/users/{id}/deactivate", openapi.Handler(openapi.Endpoint{
+				OperationID: "deactivateUser",
+				Summary:     "Deactivate a user",
+				Tags:        []string{"users"},
+			}, h.DeactivateUser))
 		})
 
 		// Order routes (POST uses idempotency)
-		r.POST("/orders", zh.HandlerFunc(h.CreateOrder), idempotency.New(idempotencyCfg))
-		r.GET("/orders", zh.HandlerFunc(h.ListOrders))
-		r.GET("/orders/{id}", zh.HandlerFunc(h.GetOrder))
-		r.POST("/orders/{id}/cancel", zh.HandlerFunc(h.CancelOrder))
+		r.POST("/orders", openapi.Handler(openapi.Endpoint{
+			OperationID: "createOrder",
+			Summary:     "Create an order",
+			Tags:        []string{"orders"},
+			Status:      http.StatusCreated,
+		}, h.CreateOrder), idempotency.New(idempotencyCfg))
+		r.GET("/orders", openapi.Handler(openapi.Endpoint{
+			OperationID: "listOrders",
+			Summary:     "List orders",
+			Tags:        []string{"orders"},
+		}, h.ListOrders))
+		r.GET("/orders/{id}", openapi.Handler(openapi.Endpoint{
+			OperationID: "getOrder",
+			Summary:     "Get an order",
+			Tags:        []string{"orders"},
+		}, h.GetOrder))
+		r.POST("/orders/{id}/cancel", openapi.Handler(openapi.Endpoint{
+			OperationID: "cancelOrder",
+			Summary:     "Cancel an order",
+			Tags:        []string{"orders"},
+		}, h.CancelOrder))
 
 		// Admin routes
 		r.Group(func(r2 zh.Router) {
 			r2.Use(handlers.RequireAdmin())
-			r2.GET("/users", zh.HandlerFunc(h.ListUsers))
-			r2.POST("/records", zh.HandlerFunc(h.CreateRecord))
-			r2.PATCH("/records/{id}", zh.HandlerFunc(h.UpdateRecord))
-			r2.POST("/records/{id}/archive", zh.HandlerFunc(h.ArchiveRecord))
-			r2.POST("/inventory/{record_id}/restock", zh.HandlerFunc(h.RestockRecord))
+			r2.GET("/users", openapi.Handler(openapi.Endpoint{
+				OperationID: "listUsers",
+				Summary:     "List users",
+				Tags:        []string{"users"},
+			}, h.ListUsers))
+			r2.POST("/records", openapi.Handler(openapi.Endpoint{
+				OperationID: "createRecord",
+				Summary:     "Create a record",
+				Tags:        []string{"records"},
+				Status:      http.StatusCreated,
+			}, h.CreateRecord))
+			r2.PATCH("/records/{id}", openapi.Handler(openapi.Endpoint{
+				OperationID: "updateRecord",
+				Summary:     "Update a record",
+				Tags:        []string{"records"},
+			}, h.UpdateRecord))
+			r2.POST("/records/{id}/archive", openapi.Handler(openapi.Endpoint{
+				OperationID: "archiveRecord",
+				Summary:     "Archive a record",
+				Tags:        []string{"records"},
+			}, h.ArchiveRecord))
+			r2.POST("/inventory/{record_id}/restock", openapi.Handler(openapi.Endpoint{
+				OperationID: "restockRecord",
+				Summary:     "Restock a record",
+				Tags:        []string{"inventory"},
+			}, h.RestockRecord))
 		})
 	})
 }

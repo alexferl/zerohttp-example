@@ -129,8 +129,7 @@ func TestRestockRecord_Success(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -157,8 +156,7 @@ func TestRestockRecord_NotFound(t *testing.T) {
 	req.SetPathValue("record_id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -174,8 +172,7 @@ func TestRestockRecord_MissingID(t *testing.T) {
 	req.SetPathValue("record_id", "")
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
@@ -208,14 +205,13 @@ func TestRestockRecord_Archived(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
 
 func TestRestockRecord_Validation_MissingQuantity(t *testing.T) {
-	h, mockStore := setupHandler(t)
+	h, _ := setupHandler(t)
 
 	record := models.NewRecord(models.RecordParams{
 		Title:     "Test Record",
@@ -226,8 +222,6 @@ func TestRestockRecord_Validation_MissingQuantity(t *testing.T) {
 		Price:     19.99,
 		Stock:     10,
 	})
-
-	mockStore.On("GetRecord", mock.Anything, record.ID).Return(record, true, nil)
 
 	req := zhtest.NewRequest(http.MethodPost, "/inventory/"+record.ID+"/restock").
 		WithJSON(map[string]any{}).
@@ -235,12 +229,12 @@ func TestRestockRecord_Validation_MissingQuantity(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestRestockRecord_Validation_InvalidQuantity(t *testing.T) {
-	h, mockStore := setupHandler(t)
+	h, _ := setupHandler(t)
 
 	record := models.NewRecord(models.RecordParams{
 		Title:     "Test Record",
@@ -251,8 +245,6 @@ func TestRestockRecord_Validation_InvalidQuantity(t *testing.T) {
 		Price:     19.99,
 		Stock:     10,
 	})
-
-	mockStore.On("GetRecord", mock.Anything, record.ID).Return(record, true, nil)
 
 	req := zhtest.NewRequest(http.MethodPost, "/inventory/"+record.ID+"/restock").
 		WithJSON(map[string]any{
@@ -262,12 +254,12 @@ func TestRestockRecord_Validation_InvalidQuantity(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestRestockRecord_Validation_NegativeQuantity(t *testing.T) {
-	h, mockStore := setupHandler(t)
+	h, _ := setupHandler(t)
 
 	record := models.NewRecord(models.RecordParams{
 		Title:     "Test Record",
@@ -279,8 +271,6 @@ func TestRestockRecord_Validation_NegativeQuantity(t *testing.T) {
 		Stock:     10,
 	})
 
-	mockStore.On("GetRecord", mock.Anything, record.ID).Return(record, true, nil)
-
 	req := zhtest.NewRequest(http.MethodPost, "/inventory/"+record.ID+"/restock").
 		WithJSON(map[string]any{
 			"quantity": -5,
@@ -289,8 +279,8 @@ func TestRestockRecord_Validation_NegativeQuantity(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestRestockRecord_LargeQuantity(t *testing.T) {
@@ -318,8 +308,7 @@ func TestRestockRecord_LargeQuantity(t *testing.T) {
 	req.SetPathValue("record_id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.RestockRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.RestockRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
