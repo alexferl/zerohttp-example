@@ -5,6 +5,7 @@ import (
 	"time"
 
 	zh "github.com/alexferl/zerohttp"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/pagination"
 
 	"github.com/alexferl/zerohttp-example/models"
@@ -67,12 +68,8 @@ func newRecordResponse(record *models.Record) RecordResponse {
 }
 
 // CreateRecord handles POST /records
-func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) CreateRecord(_ http.ResponseWriter, r *http.Request, req *CreateRecordRequest) (*RecordResponse, error) {
 	ctx := r.Context()
-	var req CreateRecordRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
-	}
 
 	record := models.NewRecord(models.RecordParams{
 		Title:         req.Title,
@@ -89,10 +86,11 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) error {
 	})
 
 	if err := h.store.SaveRecord(ctx, record); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.RenderAndValidate(w, http.StatusCreated, newRecordResponse(record))
+	resp := newRecordResponse(record)
+	return &resp, nil
 }
 
 // ListRecordsRequest represents query parameters for listing records
@@ -163,7 +161,7 @@ type GetRecordRequest struct {
 // GetRecord handles GET /records/{id}
 func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetRecordRequest) (*RecordResponse, error) {
 	if req.ID == "" {
-		return nil, zh.NewProblemError(http.StatusBadRequest, "record id is required")
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
 	}
 
 	record, ok, err := h.store.GetRecord(r.Context(), req.ID)
@@ -171,7 +169,7 @@ func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetReco
 		return nil, err
 	}
 	if !ok || record.Archived {
-		return nil, zh.NewProblemError(http.StatusNotFound, "record not found")
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "record not found")
 	}
 
 	response := newRecordResponse(record)
@@ -180,6 +178,7 @@ func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetReco
 
 // UpdateRecordRequest represents a record update request
 type UpdateRecordRequest struct {
+	ID            string           `path:"id" json:"-"`
 	Title         string           `json:"title" validate:"omitempty,min=1,max=200"`
 	Artist        string           `json:"artist" validate:"omitempty,min=1,max=100"`
 	Year          int              `json:"year" validate:"omitempty,min=1900,max=2100"`
@@ -194,26 +193,18 @@ type UpdateRecordRequest struct {
 }
 
 // UpdateRecord handles PATCH /records/{id}
-func (h *Handler) UpdateRecord(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) UpdateRecord(_ http.ResponseWriter, r *http.Request, req *UpdateRecordRequest) (*RecordResponse, error) {
 	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.ID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
 	}
 
-	record, ok, err := h.store.GetRecord(ctx, id)
+	record, ok, err := h.store.GetRecord(ctx, req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "record not found")
-		return zh.Render.ProblemDetail(w, problem)
-	}
-
-	var req UpdateRecordRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "record not found")
 	}
 
 	if req.Title != "" {
@@ -252,40 +243,37 @@ func (h *Handler) UpdateRecord(w http.ResponseWriter, r *http.Request) error {
 
 	record.UpdatedAt = time.Now()
 	if err := h.store.SaveRecord(ctx, record); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, newRecordResponse(record))
+	resp := newRecordResponse(record)
+	return &resp, nil
 }
 
 // ArchiveRecord handles POST /records/{id}/archive
-func (h *Handler) ArchiveRecord(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) ArchiveRecord(_ http.ResponseWriter, r *http.Request, req *GetRecordRequest) (*openapi.NoContent, error) {
 	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.ID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
 	}
 
-	record, ok, err := h.store.GetRecord(ctx, id)
+	record, ok, err := h.store.GetRecord(ctx, req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "record not found")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "record not found")
 	}
 
 	if record.Archived {
-		problem := zh.NewProblemDetail(http.StatusConflict, "record is already archived")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusConflict, "record is already archived")
 	}
 
 	record.Archived = true
 	record.UpdatedAt = time.Now()
 	if err := h.store.SaveRecord(ctx, record); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.R.NoContent(w)
+	return &openapi.NoContent{}, nil
 }

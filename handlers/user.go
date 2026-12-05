@@ -5,6 +5,7 @@ import (
 	"time"
 
 	zh "github.com/alexferl/zerohttp"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/pagination"
 
 	"github.com/alexferl/zerohttp-example/store"
@@ -52,20 +53,15 @@ func newUserResponse(user *models.User) UserResponse {
 }
 
 // CreateUser handles POST /users
-func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) CreateUser(_ http.ResponseWriter, r *http.Request, req *CreateUserRequest) (*UserResponse, error) {
 	ctx := r.Context()
-	var req CreateUserRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
-	}
 
 	_, ok, err := h.store.GetUserByEmail(ctx, req.Email)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if ok {
-		problem := zh.NewProblemDetail(http.StatusConflict, "user with this email already exists")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusConflict, "user with this email already exists")
 	}
 
 	var addr models.Address
@@ -80,65 +76,61 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) error {
 		Role:     models.RoleUser,
 	})
 	if err != nil {
-		problem := zh.NewProblemDetail(http.StatusInternalServerError, "failed to create user")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusInternalServerError, "failed to create user")
 	}
 
 	if err := h.store.SaveUser(ctx, user); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.RenderAndValidate(w, http.StatusCreated, newUserResponse(user))
+	resp := newUserResponse(user)
+	return &resp, nil
+}
+
+// GetUserRequest represents the path parameters for getting a user.
+type GetUserRequest struct {
+	ID string `path:"id"`
 }
 
 // GetUser handles GET /users/{id}
-func (h *Handler) GetUser(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GetUser(_ http.ResponseWriter, r *http.Request, req *GetUserRequest) (*UserResponse, error) {
 	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.ID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
 	}
 
-	user, ok, err := h.store.GetUser(ctx, id)
+	user, ok, err := h.store.GetUser(ctx, req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "user not found")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "user not found")
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, newUserResponse(user))
+	resp := newUserResponse(user)
+	return &resp, nil
 }
 
 // UpdateUserRequest represents a profile update request
 type UpdateUserRequest struct {
+	ID      string          `path:"id" json:"-"`
 	Name    string          `json:"name" validate:"omitempty,min=2,max=100"`
 	Address *models.Address `json:"address,omitempty"`
 }
 
 // UpdateUser handles PATCH /users/{id}
-func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) UpdateUser(_ http.ResponseWriter, r *http.Request, req *UpdateUserRequest) (*UserResponse, error) {
 	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.ID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
 	}
 
-	user, ok, err := h.store.GetUser(ctx, id)
+	user, ok, err := h.store.GetUser(ctx, req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "user not found")
-		return zh.Render.ProblemDetail(w, problem)
-	}
-
-	var req UpdateUserRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "user not found")
 	}
 
 	if req.Address != nil {
@@ -148,37 +140,35 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if err := h.store.SaveUser(ctx, user); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, newUserResponse(user))
+	resp := newUserResponse(user)
+	return &resp, nil
 }
 
 // DeactivateUser handles POST /users/{id}/deactivate
-func (h *Handler) DeactivateUser(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) DeactivateUser(_ http.ResponseWriter, r *http.Request, req *GetUserRequest) (*openapi.NoContent, error) {
 	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
-		return zh.Render.ProblemDetail(w, problem)
+	if req.ID == "" {
+		return nil, zh.NewProblemDetail(http.StatusBadRequest, "user id is required")
 	}
 
-	user, ok, err := h.store.GetUser(ctx, id)
+	user, ok, err := h.store.GetUser(ctx, req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "user not found")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemDetail(http.StatusNotFound, "user not found")
 	}
 
 	user.Deactivate()
 
 	if err := h.store.SaveUser(ctx, user); err != nil {
-		return err
+		return nil, err
 	}
 
-	return zh.R.NoContent(w)
+	return &openapi.NoContent{}, nil
 }
 
 // ListUsersResponse represents a list of users response
@@ -187,7 +177,7 @@ type ListUsersResponse struct {
 }
 
 // ListUsers handles GET /users (admin only)
-func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request, _ *openapi.NoBody) (*ListUsersResponse, error) {
 	ctx := r.Context()
 
 	// For now, use default pagination - could add query params later
@@ -198,7 +188,7 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) error {
 		},
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	params := pagination.Params{
@@ -213,7 +203,5 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) error {
 		response[i] = newUserResponse(user)
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, ListUsersResponse{
-		Items: response,
-	})
+	return &ListUsersResponse{Items: response}, nil
 }

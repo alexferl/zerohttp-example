@@ -143,8 +143,8 @@ func setupTestServer(t *testing.T) *testServer {
 // setupTestRoutes sets up routes for e2e testing
 func setupTestRoutes(zhServer *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Config, idempCfg idempotency.Config) {
 	// Public routes
-	zhServer.POST("/auth/login", zh.HandlerFunc(h.Login))
-	zhServer.POST("/users", zh.HandlerFunc(h.CreateUser))
+	zhServer.POST("/auth/login", openapi.Handler(openapi.Endpoint{}, h.Login))
+	zhServer.POST("/users", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser))
 	zhServer.GET("/records", openapi.Handler(openapi.Endpoint{}, h.ListRecords))
 	zhServer.GET("/records/{id}", openapi.Handler(openapi.Endpoint{}, h.GetRecord))
 
@@ -158,19 +158,19 @@ func setupTestRoutes(zhServer *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Co
 	zhServer.Group(func(r zh.Router) {
 		r.Use(jwtauth.New(jwtCfg))
 
-		r.GET("/users/{id}", zh.HandlerFunc(h.GetUser))
-		r.PATCH("/users/{id}", zh.HandlerFunc(h.UpdateUser))
-		r.POST("/users/{id}/deactivate", zh.HandlerFunc(h.DeactivateUser))
-		r.POST("/orders", zh.HandlerFunc(h.CreateOrder), idempotency.New(idempCfg))
-		r.GET("/orders", zh.HandlerFunc(h.ListOrders))
-		r.GET("/orders/{id}", zh.HandlerFunc(h.GetOrder))
-		r.POST("/orders/{id}/cancel", zh.HandlerFunc(h.CancelOrder))
-		r.GET("/users", zh.HandlerFunc(h.ListUsers))
-		r.POST("/records", zh.HandlerFunc(h.CreateRecord))
-		r.PATCH("/records/{id}", zh.HandlerFunc(h.UpdateRecord))
-		r.POST("/records/{id}/archive", zh.HandlerFunc(h.ArchiveRecord))
+		r.GET("/users/{id}", openapi.Handler(openapi.Endpoint{}, h.GetUser))
+		r.PATCH("/users/{id}", openapi.Handler(openapi.Endpoint{}, h.UpdateUser))
+		r.POST("/users/{id}/deactivate", openapi.Handler(openapi.Endpoint{}, h.DeactivateUser))
+		r.POST("/orders", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder), idempotency.New(idempCfg))
+		r.GET("/orders", openapi.Handler(openapi.Endpoint{}, h.ListOrders))
+		r.GET("/orders/{id}", openapi.Handler(openapi.Endpoint{}, h.GetOrder))
+		r.POST("/orders/{id}/cancel", openapi.Handler(openapi.Endpoint{}, h.CancelOrder))
+		r.GET("/users", openapi.Handler(openapi.Endpoint{}, h.ListUsers))
+		r.POST("/records", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord))
+		r.PATCH("/records/{id}", openapi.Handler(openapi.Endpoint{}, h.UpdateRecord))
+		r.POST("/records/{id}/archive", openapi.Handler(openapi.Endpoint{}, h.ArchiveRecord))
 		r.GET("/inventory", openapi.Handler(openapi.Endpoint{}, h.ListInventory))
-		r.POST("/inventory/{record_id}/restock", zh.HandlerFunc(h.RestockRecord))
+		r.POST("/inventory/{record_id}/restock", openapi.Handler(openapi.Endpoint{}, h.RestockRecord))
 	})
 }
 

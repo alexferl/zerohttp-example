@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/alexferl/zerohttp/httpx"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -29,8 +30,7 @@ func TestCreateUser_Success(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -66,8 +66,7 @@ func TestCreateUser_WithAddress(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -101,8 +100,7 @@ func TestCreateUser_DuplicateEmail(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
@@ -119,8 +117,8 @@ func TestCreateUser_Validation_InvalidEmail(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateUser_Validation_ShortPassword(t *testing.T) {
@@ -135,8 +133,8 @@ func TestCreateUser_Validation_ShortPassword(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateUser_Validation_ShortName(t *testing.T) {
@@ -151,8 +149,8 @@ func TestCreateUser_Validation_ShortName(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateUser_Validation_MissingFields(t *testing.T) {
@@ -163,8 +161,8 @@ func TestCreateUser_Validation_MissingFields(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateUser_GetUserByEmailError(t *testing.T) {
@@ -181,8 +179,8 @@ func TestCreateUser_GetUserByEmailError(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusInternalServerError)
 }
 
 func TestCreateUser_SaveUserError(t *testing.T) {
@@ -200,8 +198,8 @@ func TestCreateUser_SaveUserError(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusInternalServerError)
 }
 
 func TestGetUser_Success(t *testing.T) {
@@ -220,8 +218,7 @@ func TestGetUser_Success(t *testing.T) {
 	req.SetPathValue("id", user.ID)
 	w := httptest.NewRecorder()
 
-	err := h.GetUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -242,8 +239,7 @@ func TestGetUser_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.GetUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -255,8 +251,7 @@ func TestGetUser_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.GetUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
@@ -282,8 +277,7 @@ func TestUpdateUser_Success(t *testing.T) {
 	req.SetPathValue("id", user.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -322,8 +316,7 @@ func TestUpdateUser_WithAddress(t *testing.T) {
 	req.SetPathValue("id", user.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -349,8 +342,7 @@ func TestUpdateUser_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.UpdateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -366,14 +358,13 @@ func TestUpdateUser_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.UpdateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
 
 func TestUpdateUser_Validation_ShortName(t *testing.T) {
-	h, mockStore := setupHandler(t)
+	h, _ := setupHandler(t)
 
 	user, _ := models.NewUser(models.UserParams{
 		Email:    "test@example.com",
@@ -381,8 +372,6 @@ func TestUpdateUser_Validation_ShortName(t *testing.T) {
 		Password: "password123",
 		Role:     models.RoleUser,
 	})
-
-	mockStore.On("GetUser", mock.Anything, user.ID).Return(user, true, nil)
 
 	req := zhtest.NewRequest(http.MethodPatch, "/users/"+user.ID).
 		WithJSON(map[string]any{
@@ -392,8 +381,8 @@ func TestUpdateUser_Validation_ShortName(t *testing.T) {
 	req.SetPathValue("id", user.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateUser(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateUser).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestDeactivateUser_Success(t *testing.T) {
@@ -416,8 +405,7 @@ func TestDeactivateUser_Success(t *testing.T) {
 	req.SetPathValue("id", user.ID)
 	w := httptest.NewRecorder()
 
-	err := h.DeactivateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.DeactivateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusNoContent)
 	zhtest.AssertWith(t, w).BodyEmpty()
@@ -432,8 +420,7 @@ func TestDeactivateUser_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.DeactivateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.DeactivateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -445,8 +432,7 @@ func TestDeactivateUser_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.DeactivateUser(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.DeactivateUser).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
@@ -487,8 +473,7 @@ func TestListUsers_Success(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/users", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListUsers(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListUsers).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -507,8 +492,7 @@ func TestListUsers_Empty(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/users", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListUsers(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListUsers).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 

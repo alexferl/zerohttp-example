@@ -92,13 +92,13 @@ func setupConcurrencyTest(t *testing.T) (*httptest.Server, *store.MongoStore, fu
 	h := handlers.New(mongoStore, jwtCfg)
 
 	// Setup routes (simplified for concurrency testing)
-	zhServer.POST("/users", zh.HandlerFunc(h.CreateUser))
-	zhServer.POST("/auth/login", zh.HandlerFunc(h.Login))
-	zhServer.POST("/records", zh.HandlerFunc(h.CreateRecord))
+	zhServer.POST("/users", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateUser))
+	zhServer.POST("/auth/login", openapi.Handler(openapi.Endpoint{}, h.Login))
+	zhServer.POST("/records", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord))
 
 	zhServer.Group(func(r zh.Router) {
 		r.Use(jwtauth.New(jwtCfg))
-		r.POST("/orders", zh.HandlerFunc(h.CreateOrder), idempotency.New(idempCfg))
+		r.POST("/orders", openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateOrder), idempotency.New(idempCfg))
 		r.GET("/records/{id}", openapi.Handler(openapi.Endpoint{}, h.GetRecord))
 	})
 

@@ -37,8 +37,7 @@ func TestCreateRecord_Success(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -75,8 +74,7 @@ func TestCreateRecord_MinimalFields(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusCreated)
 
@@ -102,8 +100,8 @@ func TestCreateRecord_Validation_MissingTitle(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateRecord_Validation_InvalidGenre(t *testing.T) {
@@ -121,8 +119,8 @@ func TestCreateRecord_Validation_InvalidGenre(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateRecord_Validation_InvalidCondition(t *testing.T) {
@@ -140,8 +138,8 @@ func TestCreateRecord_Validation_InvalidCondition(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateRecord_Validation_InvalidFormat(t *testing.T) {
@@ -159,8 +157,8 @@ func TestCreateRecord_Validation_InvalidFormat(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateRecord_Validation_NegativePrice(t *testing.T) {
@@ -178,8 +176,8 @@ func TestCreateRecord_Validation_NegativePrice(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestCreateRecord_Validation_InvalidYear(t *testing.T) {
@@ -198,8 +196,8 @@ func TestCreateRecord_Validation_InvalidYear(t *testing.T) {
 		Build()
 	w := httptest.NewRecorder()
 
-	err := h.CreateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{Status: http.StatusCreated}, h.CreateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestGetRecord_Success(t *testing.T) {
@@ -448,8 +446,7 @@ func TestUpdateRecord_Success(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -474,8 +471,7 @@ func TestUpdateRecord_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -491,14 +487,13 @@ func TestUpdateRecord_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
 
 func TestUpdateRecord_Validation_InvalidCondition(t *testing.T) {
-	h, mockStore := setupHandler(t)
+	h, _ := setupHandler(t)
 
 	record := models.NewRecord(models.RecordParams{
 		Title:     "Test Record",
@@ -510,8 +505,6 @@ func TestUpdateRecord_Validation_InvalidCondition(t *testing.T) {
 		Stock:     10,
 	})
 
-	mockStore.On("GetRecord", mock.Anything, record.ID).Return(record, true, nil)
-
 	req := zhtest.NewRequest(http.MethodPatch, "/records/"+record.ID).
 		WithJSON(map[string]any{
 			"condition": "invalid",
@@ -520,8 +513,8 @@ func TestUpdateRecord_Validation_InvalidCondition(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusUnprocessableEntity)
 }
 
 func TestUpdateRecord_UpdateStockToZero(t *testing.T) {
@@ -550,8 +543,7 @@ func TestUpdateRecord_UpdateStockToZero(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -574,8 +566,8 @@ func TestUpdateRecord_GetRecordError(t *testing.T) {
 	req.SetPathValue("id", "record-id")
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusInternalServerError)
 }
 
 func TestUpdateRecord_SaveRecordError(t *testing.T) {
@@ -602,8 +594,8 @@ func TestUpdateRecord_SaveRecordError(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.UpdateRecord(w, req)
-	zhtest.AssertError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.UpdateRecord).ServeHTTP(w, req)
+	zhtest.AssertWith(t, w).Status(http.StatusInternalServerError)
 }
 
 func TestArchiveRecord_Success(t *testing.T) {
@@ -630,8 +622,7 @@ func TestArchiveRecord_Success(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.ArchiveRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ArchiveRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusNoContent)
 	zhtest.AssertWith(t, w).BodyEmpty()
@@ -646,8 +637,7 @@ func TestArchiveRecord_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.ArchiveRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ArchiveRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -659,8 +649,7 @@ func TestArchiveRecord_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.ArchiveRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ArchiveRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
@@ -686,8 +675,7 @@ func TestArchiveRecord_AlreadyArchived(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.ArchiveRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ArchiveRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusConflict)
 }
