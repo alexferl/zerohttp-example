@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/alexferl/zerohttp/httpx"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/stretchr/testify/mock"
 
@@ -49,8 +50,7 @@ func TestListInventory_Success(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/inventory", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListInventory(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListInventory).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -87,8 +87,7 @@ func TestListInventory_Empty(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/inventory", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListInventory(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListInventory).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 

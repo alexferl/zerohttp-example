@@ -19,7 +19,9 @@ import (
 	"github.com/alexferl/zerohttp/middleware/jwtauth"
 	"github.com/alexferl/zerohttp/middleware/mediatype"
 	"github.com/alexferl/zerohttp/middleware/ratelimit"
+	"github.com/alexferl/zerohttp/middleware/servertiming"
 	"github.com/alexferl/zerohttp/middleware/tracer"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/lestrrat-go/jwx/v3/jwa"
 	"github.com/redis/go-redis/v9"
 
@@ -63,9 +65,21 @@ func setupRoutes(app *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Config, ide
 	}))
 	app.POST("/auth/login", zh.HandlerFunc(h.Login))
 	app.POST("/users", zh.HandlerFunc(h.CreateUser))
-	app.GET("/records", zh.HandlerFunc(h.ListRecords))
-	app.GET("/records/{id}", zh.HandlerFunc(h.GetRecord))
-	app.GET("/inventory", zh.HandlerFunc(h.ListInventory))
+	app.GET("/records", openapi.Handler(openapi.Endpoint{
+		OperationID: "listRecords",
+		Summary:     "List records",
+		Tags:        []string{"records"},
+	}, h.ListRecords))
+	app.GET("/records/{id}", openapi.Handler(openapi.Endpoint{
+		OperationID: "getRecord",
+		Summary:     "Get a record",
+		Tags:        []string{"records"},
+	}, h.GetRecord))
+	app.GET("/inventory", openapi.Handler(openapi.Endpoint{
+		OperationID: "listInventory",
+		Summary:     "List inventory",
+		Tags:        []string{"inventory"},
+	}, h.ListInventory))
 
 	// Token refresh and logout (public but validate refresh token internally)
 	// These don't require a valid access token - they work with refresh tokens
@@ -188,6 +202,7 @@ func setupMiddleware(cfg *config.Config, redisClient *redis.Client, server *zh.S
 	var middlewares []zh.MiddlewareFunc
 
 	middlewares = append(middlewares,
+		servertiming.New(),
 		compress.New(),
 		tracer.New(tracerImpl),
 		mediatype.New(mediatype.Config{
@@ -282,4 +297,25 @@ func setupTieredRateLimit(cfg *config.Config, redisClient *redis.Client, server 
 	}
 
 	return middlewares
+}
+
+// setupOpenAPI collects the typed handlers into an OpenAPI 3.1 document and
+// serves it at /openapi.json.
+func setupOpenAPI(app *zh.Server) {
+	doc, err := openapi.Collect(app, openapi.Config{
+		Info: openapi.Info{
+			Title:       "Vinyl Store API",
+			Description: "A vinyl record store API built with zerohttp.",
+			Version:     "v1",
+		},
+		Tags: []openapi.Tag{
+			{Name: "records", Description: "Vinyl records"},
+			{Name: "inventory", Description: "Stock levels"},
+		},
+	})
+	if err != nil {
+		zl.GetGlobalLogger().Fatal("Failed to build OpenAPI document", zl.E(err))
+	}
+
+	app.GET("/openapi.json", doc.Handler())
 }

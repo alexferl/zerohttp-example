@@ -10,8 +10,10 @@ A production-ready REST API for a vinyl record store built with [zerohttp](https
 - **MongoDB & Redis** - Document storage with caching and rate limiting
 - **Idempotency** - Safe retry handling for POST requests
 - **Rate Limiting** - Tiered limits (IP-based public, JWT-based auth)
-- **Observability** - OpenTelemetry tracing, Prometheus metrics, pprof profiling
+- **OpenAPI 3.1** - Typed handlers generate a live schema at `/openapi.json`
+- **Observability** - OpenTelemetry tracing, Prometheus metrics, pprof profiling, Server-Timing
 - **Health Checks** - Kubernetes-ready liveness, readiness, and startup probes
+- **TLS** - Optional TLS with automatic certificate hot reload
 
 ## Quick Start
 
@@ -69,6 +71,14 @@ curl -X POST http://localhost:8080/users \
 | GET    | `/inventory`                     | -     | List inventory status |
 | POST   | `/inventory/{record_id}/restock` | Admin | Restock a record      |
 
+### API Documentation
+| Endpoint       | Description                        |
+|----------------|------------------------------------|
+| `/openapi.json` | OpenAPI 3.1 document (JSON)        |
+
+The document is generated from the typed handlers registered for records and
+inventory, so it stays in sync with the request and response types.
+
 ### Health & Observability
 | Endpoint         | Description                    |
 |------------------|--------------------------------|
@@ -87,6 +97,7 @@ curl -X POST http://localhost:8080/users \
 | `Content-Type`    | Request body format     | `application/json`                   |
 | `Idempotency-Key` | Idempotency for POST    | `unique-key-123`                     |
 | `X-API-Version`   | Response version header | `vinylstore.v1`                      |
+| `Server-Timing`   | Per-request timing      | `total;dur=12.4`                     |
 
 ## Configuration
 
@@ -117,6 +128,10 @@ mongo_uri = "mongodb://mongo:27017"
 | JWT        | `--jwt-private-key-path`, `--jwt-access-ttl`         | `jwt.key`, `15m`                          |
 | Rate Limit | `--rate-limit-public-rate`, `--rate-limit-auth-rate` | `30/m`, `100/m`                           |
 | Tracing    | `--tracer-enabled`, `--tracer-endpoint`              | `true`, `localhost:4317`                  |
+| TLS        | `--bind-tls-addr`, `--cert-file`, `--key-file`       | disabled                                  |
+
+When TLS is enabled, certificate and key files are reloaded automatically on
+change without restarting the server.
 
 ## Rate Limiting
 
@@ -157,17 +172,31 @@ make generate
 └── store/        # Data persistence layer (MongoDB interface)
 ```
 
-Handlers use zerohttp's error-returning pattern:
+Handlers use zerohttp's typed handler pattern, which lets `openapi.Collect`
+derive the schema from the request and response types:
 
 ```go
-func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request) error {
-    id := r.PathValue("id")
-    record, ok := h.store.GetRecord(r.Context(), id)
-    if !ok {
-        return zh.NotFoundError("record not found")
+func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetRecordRequest) (*RecordResponse, error) {
+    record, ok, err := h.store.GetRecord(r.Context(), req.ID)
+    if err != nil {
+        return nil, err
     }
-    return zh.JSON(w, http.StatusOK, record)
+    if !ok || record.Archived {
+        return nil, zh.NewProblemError(http.StatusNotFound, "record not found")
+    }
+    response := newRecordResponse(record)
+    return &response, nil
 }
+```
+
+Routes are registered with `openapi.Handler`:
+
+```go
+app.GET("/records/{id}", openapi.Handler(openapi.Endpoint{
+    OperationID: "getRecord",
+    Summary:     "Get a record",
+    Tags:        []string{"records"},
+}, h.GetRecord))
 ```
 
 ## License

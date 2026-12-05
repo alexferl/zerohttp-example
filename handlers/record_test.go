@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/alexferl/zerohttp/httpx"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -224,8 +225,7 @@ func TestGetRecord_Success(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.GetRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -246,8 +246,7 @@ func TestGetRecord_NotFound(t *testing.T) {
 	req.SetPathValue("id", "nonexistent-id")
 	w := httptest.NewRecorder()
 
-	err := h.GetRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -259,8 +258,7 @@ func TestGetRecord_MissingID(t *testing.T) {
 	req.SetPathValue("id", "")
 	w := httptest.NewRecorder()
 
-	err := h.GetRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusBadRequest)
 }
@@ -285,8 +283,7 @@ func TestGetRecord_Archived(t *testing.T) {
 	req.SetPathValue("id", record.ID)
 	w := httptest.NewRecorder()
 
-	err := h.GetRecord(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.GetRecord).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).ProblemDetailStatus(http.StatusNotFound)
 }
@@ -330,8 +327,7 @@ func TestListRecords_Success(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/records", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListRecords(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListRecords).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -361,8 +357,7 @@ func TestListRecords_WithFilters(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/records?genre=jazz", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListRecords(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListRecords).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -395,8 +390,7 @@ func TestListRecords_WithLimit(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/records?per_page=2", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListRecords(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListRecords).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
@@ -414,8 +408,7 @@ func TestListRecords_Empty(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/records", nil)
 	w := httptest.NewRecorder()
 
-	err := h.ListRecords(w, req)
-	zhtest.AssertNoError(t, err)
+	openapi.Handler(openapi.Endpoint{}, h.ListRecords).ServeHTTP(w, req)
 
 	zhtest.AssertWith(t, w).Status(http.StatusOK)
 
