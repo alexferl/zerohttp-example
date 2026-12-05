@@ -34,16 +34,10 @@ type ListInventoryResponse struct {
 const LowStockThreshold = 5
 
 // ListInventory handles GET /inventory
-func (h *Handler) ListInventory(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	var req ListInventoryRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
-	}
-
-	records, err := h.store.GetAllRecords(ctx)
+func (h *Handler) ListInventory(w http.ResponseWriter, r *http.Request, req *ListInventoryRequest) (*ListInventoryResponse, error) {
+	records, err := h.store.GetAllRecords(r.Context())
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	allItems := make([]InventoryItem, 0, len(records))
@@ -89,11 +83,11 @@ func (h *Handler) ListInventory(w http.ResponseWriter, r *http.Request) error {
 
 	params.WriteHeaders(w, r.URL, total)
 
-	return zh.RenderAndValidate(w, http.StatusOK, ListInventoryResponse{
+	return &ListInventoryResponse{
 		Items:      allItems,
 		LowStock:   lowStockCount,
 		OutOfStock: outOfStockCount,
-	})
+	}, nil
 }
 
 // RestockRequest represents a restock request

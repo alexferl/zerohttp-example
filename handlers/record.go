@@ -115,12 +115,8 @@ type ListRecordsResponse struct {
 }
 
 // ListRecords handles GET /records
-func (h *Handler) ListRecords(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) ListRecords(w http.ResponseWriter, r *http.Request, req *ListRecordsRequest) (*ListRecordsResponse, error) {
 	ctx := r.Context()
-	var req ListRecordsRequest
-	if err := zh.BindAndValidate(r, &req); err != nil {
-		return err
-	}
 
 	params := pagination.Params{
 		Page:    req.Page,
@@ -143,7 +139,7 @@ func (h *Handler) ListRecords(w http.ResponseWriter, r *http.Request) error {
 		Sort:       req.Sort,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	items := make([]RecordResponse, len(records))
@@ -154,32 +150,32 @@ func (h *Handler) ListRecords(w http.ResponseWriter, r *http.Request) error {
 	// Set pagination headers
 	params.WriteHeaders(w, r.URL, total)
 
-	response := ListRecordsResponse{
+	return &ListRecordsResponse{
 		Items: items,
-	}
+	}, nil
+}
 
-	return zh.RenderAndValidate(w, http.StatusOK, response)
+// GetRecordRequest represents the path parameters for getting a record.
+type GetRecordRequest struct {
+	ID string `path:"id"`
 }
 
 // GetRecord handles GET /records/{id}
-func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	id := r.PathValue("id")
-	if id == "" {
-		problem := zh.NewProblemDetail(http.StatusBadRequest, "record id is required")
-		return zh.Render.ProblemDetail(w, problem)
+func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetRecordRequest) (*RecordResponse, error) {
+	if req.ID == "" {
+		return nil, zh.NewProblemError(http.StatusBadRequest, "record id is required")
 	}
 
-	record, ok, err := h.store.GetRecord(ctx, id)
+	record, ok, err := h.store.GetRecord(r.Context(), req.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok || record.Archived {
-		problem := zh.NewProblemDetail(http.StatusNotFound, "record not found")
-		return zh.Render.ProblemDetail(w, problem)
+		return nil, zh.NewProblemError(http.StatusNotFound, "record not found")
 	}
 
-	return zh.RenderAndValidate(w, http.StatusOK, newRecordResponse(record))
+	response := newRecordResponse(record)
+	return &response, nil
 }
 
 // UpdateRecordRequest represents a record update request

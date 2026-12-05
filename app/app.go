@@ -11,7 +11,6 @@ import (
 
 	zh "github.com/alexferl/zerohttp"
 	zctracer "github.com/alexferl/zerohttp-contrib/middleware/tracer"
-	zconfig "github.com/alexferl/zerohttp/config"
 	zl "github.com/alexferl/zerohttp/log"
 	"github.com/alexferl/zerohttp/metrics"
 	"github.com/alexferl/zerohttp/middleware/securityheaders"
@@ -81,9 +80,10 @@ func New(cfg *config.Config) (*App, error) {
 		srvTLS.ReadTimeout = defaultReadTimeout
 
 		appCfg.TLS = zh.TLSConfig{
-			Server:   srvTLS,
-			CertFile: cfg.Server.CertFile,
-			KeyFile:  cfg.Server.KeyFile,
+			Server:             srvTLS,
+			CertFile:           cfg.Server.CertFile,
+			KeyFile:            cfg.Server.KeyFile,
+			ReloadCertificates: new(true),
 		}
 
 		if cfg.Server.EnableHSTS {
@@ -97,7 +97,7 @@ func New(cfg *config.Config) (*App, error) {
 
 	appCfg.Tracer = tracer.Config{TracerField: tracerImpl}
 	appCfg.Metrics = metrics.Config{
-		Enabled:       zconfig.Bool(true),
+		Enabled:       new(true),
 		Endpoint:      "/metrics",
 		ExcludedPaths: []string{"/livez", "/readyz", "/startupz", "/metrics"},
 	}
@@ -155,6 +155,7 @@ func New(cfg *config.Config) (*App, error) {
 
 	h := handlers.New(dbStore, jwtCfg)
 	setupRoutes(server, h, jwtCfg, idempotencyCfg, cfg, redisClient)
+	setupOpenAPI(server)
 
 	return &App{
 		cfg:         cfg,

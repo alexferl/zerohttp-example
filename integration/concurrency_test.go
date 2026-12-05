@@ -18,6 +18,7 @@ import (
 	zcstorage "github.com/alexferl/zerohttp-contrib/storage"
 	"github.com/alexferl/zerohttp/middleware/idempotency"
 	"github.com/alexferl/zerohttp/middleware/jwtauth"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/testcontainers/testcontainers-go/modules/mongodb"
@@ -98,7 +99,7 @@ func setupConcurrencyTest(t *testing.T) (*httptest.Server, *store.MongoStore, fu
 	zhServer.Group(func(r zh.Router) {
 		r.Use(jwtauth.New(jwtCfg))
 		r.POST("/orders", zh.HandlerFunc(h.CreateOrder), idempotency.New(idempCfg))
-		r.GET("/records/{id}", zh.HandlerFunc(h.GetRecord))
+		r.GET("/records/{id}", openapi.Handler(openapi.Endpoint{}, h.GetRecord))
 	})
 
 	ts := httptest.NewServer(zhServer)

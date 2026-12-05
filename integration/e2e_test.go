@@ -22,6 +22,7 @@ import (
 	zcstorage "github.com/alexferl/zerohttp-contrib/storage"
 	"github.com/alexferl/zerohttp/middleware/idempotency"
 	"github.com/alexferl/zerohttp/middleware/jwtauth"
+	"github.com/alexferl/zerohttp/openapi"
 	"github.com/alexferl/zerohttp/zhtest"
 	"github.com/lestrrat-go/jwx/v3/jwa"
 	"github.com/lestrrat-go/jwx/v3/jwk"
@@ -144,8 +145,8 @@ func setupTestRoutes(zhServer *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Co
 	// Public routes
 	zhServer.POST("/auth/login", zh.HandlerFunc(h.Login))
 	zhServer.POST("/users", zh.HandlerFunc(h.CreateUser))
-	zhServer.GET("/records", zh.HandlerFunc(h.ListRecords))
-	zhServer.GET("/records/{id}", zh.HandlerFunc(h.GetRecord))
+	zhServer.GET("/records", openapi.Handler(openapi.Endpoint{}, h.ListRecords))
+	zhServer.GET("/records/{id}", openapi.Handler(openapi.Endpoint{}, h.GetRecord))
 
 	// Token refresh
 	zhServer.POST("/auth/refresh", jwtauth.RefreshTokenHandler(jwtCfg))
@@ -168,7 +169,7 @@ func setupTestRoutes(zhServer *zh.Server, h *handlers.Handler, jwtCfg jwtauth.Co
 		r.POST("/records", zh.HandlerFunc(h.CreateRecord))
 		r.PATCH("/records/{id}", zh.HandlerFunc(h.UpdateRecord))
 		r.POST("/records/{id}/archive", zh.HandlerFunc(h.ArchiveRecord))
-		r.GET("/inventory", zh.HandlerFunc(h.ListInventory))
+		r.GET("/inventory", openapi.Handler(openapi.Endpoint{}, h.ListInventory))
 		r.POST("/inventory/{record_id}/restock", zh.HandlerFunc(h.RestockRecord))
 	})
 }
