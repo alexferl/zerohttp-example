@@ -183,7 +183,7 @@ func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request, req *GetReco
         return nil, err
     }
     if !ok || record.Archived {
-        return nil, zh.NewProblemError(http.StatusNotFound, "record not found")
+        return nil, zh.NewProblemDetail(http.StatusNotFound, "record not found")
     }
     response := newRecordResponse(record)
     return &response, nil
