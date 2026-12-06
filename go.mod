@@ -3,7 +3,7 @@ module github.com/alexferl/zerohttp-example
 go 1.27.0
 
 require (
-	github.com/alexferl/zerohttp v0.102.0
+	github.com/alexferl/zerohttp v0.103.0
 	github.com/alexferl/zerohttp-contrib/middleware/jwtauth v0.9.0
 	github.com/alexferl/zerohttp-contrib/middleware/ratelimit v0.5.0
 	github.com/alexferl/zerohttp-contrib/middleware/tracer v0.3.0
